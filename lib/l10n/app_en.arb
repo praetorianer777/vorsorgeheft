@@ -494,6 +494,9 @@
   },
   "syncNothingNew": "Nothing to send, nothing new.",
   "syncCodeInvalid": "That is not a pairing code of this app.",
+  "syncOwnCodeTitle": "This phone's own code",
+  "syncOwnCodeBody": "This code belongs to this phone. If the other phone was set up from this one, both go by the same identity and cannot pair. Give this phone a new one; any pairings it has are then set up again. If you scanned this phone's own code, cancel.",
+  "syncOwnCodeRenew": "New identity",
   "syncPairedAndSynced": "Paired with {name} and synced.",
   "@syncPairedAndSynced": {
     "placeholders": {

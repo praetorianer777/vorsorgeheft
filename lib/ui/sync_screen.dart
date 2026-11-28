@@ -120,14 +120,27 @@ class SyncScreen extends ConsumerWidget {
   }
 
   Future<void> _scanCode(BuildContext context, WidgetRef ref) async {
+    final code = await ref.read(qrScannerProvider).scan(context);
+    if (code == null || !context.mounted) return;
+    await _pairWithCode(context, ref, code);
+  }
+
+  Future<void> _pairWithCode(
+    BuildContext context,
+    WidgetRef ref,
+    String code,
+  ) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final code = await ref.read(qrScannerProvider).scan(context);
-    if (code == null) return;
     final engine = ref.read(syncEngineProvider);
     final Peer peer;
     try {
       peer = await engine.pairWith(code);
+    } on OwnPairingCodeException {
+      if (!context.mounted || !await _confirmRenew(context)) return;
+      await engine.renewIdentity();
+      if (context.mounted) await _pairWithCode(context, ref, code);
+      return;
     } on FormatException {
       _notify(messenger, l10n.syncCodeInvalid);
       return;
@@ -149,6 +162,29 @@ class SyncScreen extends ConsumerWidget {
     } on Object {
       _notify(messenger, l10n.syncPairedNotReached(peer.deviceName));
     }
+  }
+
+  Future<bool> _confirmRenew(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.syncOwnCodeTitle),
+        content: Text(l10n.syncOwnCodeBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const Key('confirm-renew-identity'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.syncOwnCodeRenew),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
   }
 
   /// The code is on screen before the file is sealed: sealing takes a

@@ -102,6 +102,16 @@ class SyncProtocolException implements Exception {
   String toString() => 'SyncProtocolException: $message';
 }
 
+/// The scanned code carries this device's own node id: either it is this
+/// phone's own code, or the other phone was set up as a copy of this one and
+/// goes by the same identity until one of them takes a new one.
+class OwnPairingCodeException implements Exception {
+  const OwnPairingCodeException();
+
+  @override
+  String toString() => 'OwnPairingCodeException';
+}
+
 /// Pairs with peers and exchanges change sets with them.
 ///
 /// One exchange, started by whichever phone taps "sync now":
@@ -144,6 +154,7 @@ class SyncEngine {
   final _completed = StreamController<SyncResult>.broadcast();
   DateTime? _pairingUntil;
   DeviceIdentity? _identity;
+  bool _listening = false;
 
   String get nodeId => _store.nodeId;
 
@@ -152,9 +163,27 @@ class SyncEngine {
 
   SyncTransport get transport => _transport;
 
-  Future<void> start() => _transport.listen(nodeId, _serve);
+  Future<void> start() async {
+    _listening = true;
+    await _transport.listen(nodeId, _serve);
+  }
 
-  Future<void> stop() => _transport.stop();
+  Future<void> stop() async {
+    _listening = false;
+    await _transport.stop();
+  }
+
+  /// Gives this device an identity of its own, for one that was set up as a
+  /// copy of another phone; see [ReplicatedStore.renewIdentity]. Every
+  /// pairing goes with the old identity.
+  Future<void> renewIdentity() async {
+    final listening = _listening;
+    if (listening) await stop();
+    await _store.renewIdentity();
+    _identity = null;
+    _pairingUntil = null;
+    if (listening) await start();
+  }
 
   /// The name the other phone sees: the one chosen here, else the model of
   /// this device, so that two untouched phones do not both call themselves
@@ -190,13 +219,14 @@ class SyncEngine {
     return until != null && _clock().isBefore(until);
   }
 
-  /// Pairs with the device whose code was scanned.
+  /// Pairs with the device whose code was scanned. A code with this
+  /// device's own node id is an [OwnPairingCodeException].
   Future<Peer> pairWith(String scannedCode) =>
       _pair(PairingPayload.decode(scannedCode));
 
   Future<Peer> _pair(PairingPayload payload) async {
     if (payload.nodeId == nodeId) {
-      throw const FormatException('this is the code of this very device');
+      throw const OwnPairingCodeException();
     }
     final identity = await _identityOrGenerate();
     final peer = Peer(
