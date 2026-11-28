@@ -225,7 +225,7 @@ class _Actions extends ConsumerWidget {
           ? ref.read(clockProvider)()
           : await showDateInputDialog(
               context: context,
-              initialDate: _initialDate(ref),
+              initialDate: ref.read(clockProvider)(),
               // Anything since the person was born: the two measles doses an
               // adult had as a child are decades before that rule's window,
               // and they are exactly what the entry is about.
@@ -263,12 +263,5 @@ class _Actions extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  DateTime _initialDate(WidgetRef ref) {
-    final today = ref.read(clockProvider)();
-    return occurrence.windowStart.isAfter(today)
-        ? today
-        : occurrence.windowStart;
   }
 }

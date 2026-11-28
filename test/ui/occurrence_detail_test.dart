@@ -131,4 +131,22 @@ void main() {
       expect(find.text(l10n.completedOnLabel(pinnedToday)), findsOneWidget);
     },
   );
+
+  appTest('recording an appointment offers today', people: [child], (
+    tester,
+    db,
+  ) async {
+    final target = timeline().firstWhere(
+      (o) => o.isOpen && !o.provisional && o.windowStart.isBefore(pinnedToday),
+    );
+    await open(tester, target);
+
+    await scrollTo(tester, find.byKey(const Key('mark-done')));
+    await tester.tap(find.byKey(const Key('mark-done')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('date-input-ok')));
+    await settle(tester);
+
+    expect((await db.allCompletions()).single.completedOn, pinnedToday);
+  });
 }

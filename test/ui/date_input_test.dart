@@ -40,6 +40,10 @@ void main() {
       expect(_type(dot, '01.0', '01.').text, '01');
     });
 
+    test('typing the prefilled date over itself keeps every digit', () {
+      expect(_type(dot, '20.09.2026', '20092026').text, '20.09.2026');
+    });
+
     test('keeps the caret at the end', () {
       final value = _type(dot, '01', '019');
       expect(value.selection.baseOffset, value.text.length);

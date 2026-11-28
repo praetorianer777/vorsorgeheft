@@ -32,7 +32,7 @@ class DateSeparatorFormatter extends TextInputFormatter {
     // Backspace over a separator removes only the separator, which the
     // reformat would put straight back; taking the digit before it with it
     // is what the person meant.
-    final deleting = newValue.text.length < oldValue.text.length;
+    final deleting = newValue.text.length == oldValue.text.length - 1;
     if (deleting && digits.isNotEmpty && format(digits) == oldValue.text) {
       digits = digits.substring(0, digits.length - 1);
     }
