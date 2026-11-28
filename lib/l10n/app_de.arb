@@ -250,6 +250,9 @@
   },
   "syncNothingNew": "Nichts zu senden, nichts Neues.",
   "syncCodeInvalid": "Das ist kein Kopplungscode dieser App.",
+  "syncOwnCodeTitle": "Der Code dieses Telefons",
+  "syncOwnCodeBody": "Dieser Code gehört zu diesem Telefon. Wurde das andere Telefon aus diesem eingerichtet, tragen beide dieselbe Kennung und lassen sich nicht koppeln. Gib diesem Telefon eine neue; seine bisherigen Kopplungen richtest du dann neu ein. Hast du den eigenen Code gescannt, brich ab.",
+  "syncOwnCodeRenew": "Neue Kennung",
   "syncPairedAndSynced": "Mit {name} gekoppelt und abgeglichen.",
   "@syncPairedAndSynced": {
     "placeholders": {

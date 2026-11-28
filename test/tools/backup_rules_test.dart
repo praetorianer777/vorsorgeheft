@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vorsorgeheft/sync/install_marker.dart';
 
 /// The app tells people their data stays on the device. Android backs up an
 /// app's private directory to the owner's Google account unless it is told
@@ -30,9 +31,28 @@ void main() {
       contains('<exclude domain="root" path="." />'),
     );
     expect(rules, isNot(contains('<include')));
-    // Device transfer stays at its default, which copies everything: moving
-    // to a new phone directly is the one path that may carry the data.
-    expect(rules, isNot(contains('<device-transfer')));
+  });
+
+  test('device transfer carries everything but the install marker', () {
+    final rules = File(
+      'android/app/src/main/res/xml/data_extraction_rules.xml',
+    ).readAsStringSync();
+    // Moving to a new phone directly is the one path that may carry the
+    // data. The marker stays behind so the new phone sees it is a copy and
+    // takes a sync identity of its own (#175).
+    final transfer = rules
+        .split('<device-transfer>')
+        .last
+        .split('</device-transfer>')
+        .first;
+    expect('<exclude '.allMatches(transfer), hasLength(1));
+    expect(
+      transfer,
+      contains(
+        '<exclude domain="file" '
+        'path="${PlatformInstallMarker.androidFileName}" />',
+      ),
+    );
   });
 
   test('nothing is backed up at all on Android 11 and lower', () {

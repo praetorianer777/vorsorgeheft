@@ -128,7 +128,10 @@ void main() {
 
     test('scanning its own code is refused', () async {
       final code = (await alice.engine.pairingPayload()).encode();
-      expect(() => alice.engine.pairWith(code), throwsFormatException);
+      expect(
+        () => alice.engine.pairWith(code),
+        throwsA(isA<OwnPairingCodeException>()),
+      );
     });
   });
 

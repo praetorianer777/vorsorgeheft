@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and higher. The database holds names, dates of birth and what
      someone has had done; the app promises it stays on the device, so it is
-     kept out of the Google account backup. Device transfer is left at its
-     default, which includes everything: setting up a new phone from the old
-     one is a direct copy and never reaches a server. -->
+     kept out of the Google account backup. Device transfer carries everything
+     but the install marker: setting up a new phone from the old one is a
+     direct copy and never reaches a server, and the missing marker is how the
+     new phone learns it is a copy and needs a sync identity of its own. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="install-id" />
+    </device-transfer>
 </data-extraction-rules>

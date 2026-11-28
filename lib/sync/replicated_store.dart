@@ -17,8 +17,12 @@ import 'overwrite_notice.dart';
 /// exactly the same path, and there is only one place where the two can
 /// disagree.
 class ReplicatedStore {
-  ReplicatedStore(this._db, {required this.nodeId, DateTime Function()? clock})
-    : _clock = clock ?? (() => DateTime.now().toUtc());
+  ReplicatedStore(
+    this._db, {
+    required String nodeId,
+    DateTime Function()? clock,
+  }) : _nodeId = nodeId,
+       _clock = clock ?? (() => DateTime.now().toUtc());
 
   static const personEntity = 'person';
   static const completionEntity = 'completion';
@@ -29,24 +33,45 @@ class ReplicatedStore {
   static const familyId = 'family';
   static const nodeIdSettingKey = 'node-id';
 
+  /// The `InstallMarker` of the installation that wrote this database. It
+  /// travels with the database to a new phone, where the marker differs.
+  static const installMarkerSettingKey = 'install-marker';
+
   /// Device-local, like the locale: the other phone must not be told about
   /// notices that are about what happened on this one.
   static const noticesSettingKey = 'sync.notices';
 
   final AppDatabase _db;
   final DateTime Function() _clock;
-  final String nodeId;
+  String _nodeId;
+
+  String get nodeId => _nodeId;
 
   Hlc? _hlc;
 
   /// Restores the clock from what is already stored, so a restart cannot issue
   /// a timestamp that sorts before something this device has already written.
+  ///
+  /// A database whose recorded [installMarker] is not this one's was carried
+  /// over from another phone, which still goes by the stored identity; this
+  /// one takes a new one, as [renewIdentity] does.
   static Future<ReplicatedStore> open(
     AppDatabase db, {
     DateTime Function()? clock,
     String? nodeId,
+    String? installMarker,
   }) async {
     var id = nodeId ?? await db.settingValue(nodeIdSettingKey);
+    if (installMarker != null) {
+      final recorded = await db.settingValue(installMarkerSettingKey);
+      if (recorded != null && recorded != installMarker) {
+        await _forgetSyncIdentity(db);
+        id = null;
+      }
+      if (recorded != installMarker) {
+        await db.putSetting(installMarkerSettingKey, installMarker);
+      }
+    }
     if (id == null || id.isEmpty) {
       id = const Uuid().v4();
       await db.putSetting(nodeIdSettingKey, id);
@@ -55,6 +80,27 @@ class ReplicatedStore {
     store._hlc = await db.latestHlc();
     return store;
   }
+
+  /// Gives this device a node id and key pair of its own, for a database
+  /// that was copied from another phone and so goes by that phone's identity.
+  /// Its pairings belong to that identity and go with it.
+  ///
+  /// What was written under the old id stays as it is: the other phone holds
+  /// the same changes under the same timestamps.
+  Future<void> renewIdentity() async {
+    await _forgetSyncIdentity(_db);
+    final id = const Uuid().v4();
+    await _db.putSetting(nodeIdSettingKey, id);
+    _nodeId = id;
+  }
+
+  static Future<void> _forgetSyncIdentity(AppDatabase db) =>
+      db.transaction(() async {
+        await db.delete(db.peers).go();
+        await db.deleteSetting(AppDatabase.privateKeySettingKey);
+        await db.deleteSetting(AppDatabase.deviceNameSettingKey);
+        await db.deleteSetting(noticesSettingKey);
+      });
 
   Hlc _next() {
     final base = _hlc ?? Hlc.zero(nodeId);
