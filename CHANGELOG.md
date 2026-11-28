@@ -7,6 +7,29 @@ and the versioning [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-11-28
+
+### Bug fixes
+
+- give a phone copied by device transfer its own sync identity (0ec5e32)
+- offer today when recording an appointment as done (58331fc)
+- pair both phones from a single scan (9be7e81)
+- try every address of the other phone, Wi-Fi first (d04ae70)
+- wait for the pairing code to carry the new device name (12ac5da)
+- refuse a release whose upgrade fixture is missing (5ba747b)
+
+### Other
+
+- cover upgrades from v0.9.1 and its install marker (02f69c1)
+- pin Flutter to 3.47.9 instead of the latest stable (5e4fc9b)
+- record the catalog source texts as of 2026-11-14 (7161731)
+- record the catalog source texts as of 2026-11-07 (7eb3f9b)
+- record the catalog source texts as of 2026-10-16 (690e40c)
+- record the catalog source texts as of 2026-10-15 (ab5b5ac)
+- say where the line between catalog data and code runs (73ebcf2)
+- cover "remind me later" where the decision is made (d1d2e53)
+- start the iOS run over when it hangs before a test (ff5c4a7)
+
 ## [0.9.0] - 2026-09-29
 
 ### Features
