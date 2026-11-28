@@ -97,6 +97,7 @@ enum Trace {
   deltaCursor,
   pregnancy,
   putOff,
+  installMarker,
 }
 
 class Release {
@@ -219,6 +220,11 @@ class Release {
         ('ownAppointment', 'eyes', 'note', '1758000005000-0004-phone-2026', '"Brille mitnehmen"');
       ''');
     }
+    if (has(Trace.installMarker)) {
+      buffer.writeln('''
+      INSERT INTO settings VALUES ('install-marker', 'pixel-install');
+      ''');
+    }
     if (has(Trace.putOff)) {
       buffer.writeln('''
       INSERT INTO settings VALUES
@@ -258,6 +264,7 @@ const _v030 = {..._v020, Trace.catalogsSeen, Trace.optionalRules};
 const _v050 = {..._v030, Trace.ownAppointments};
 const _v060 = {..._v050, Trace.pets};
 const _v080 = {..._v060, Trace.deltaCursor, Trace.pregnancy, Trace.putOff};
+const _v091 = {..._v080, Trace.installMarker};
 
 const releases = [
   Release('v0.1.0', 2, {}),
@@ -280,6 +287,9 @@ const releases = [
   // vaccinations and the shorter horizon are catalog and engine work, and
   // the schema is still 8.
   Release('v0.9.0', 8, _v080),
+  // v0.9.1 changed no table but records the install marker that tells a
+  // phone copied by device transfer from the one it was copied from.
+  Release('v0.9.1', 8, _v091),
 ];
 
 Future<void> checkData(AppDatabase db, Release release) async {
@@ -471,8 +481,11 @@ Future<void> checkDelta(AppDatabase db, Release release) async {
 /// the store continues the old clock, and a bundle written by the first
 /// release still imports.
 Future<void> checkSync(AppDatabase db, Release release) async {
-  final store = await ReplicatedStore.open(db);
+  // Opened with a marker, as the app is: a release that recorded none, or
+  // recorded this one, is the same phone and keeps its identity.
+  final store = await ReplicatedStore.open(db, installMarker: 'pixel-install');
   expect(store.nodeId, 'phone-2026');
+  expect(await db.privateKey(), isNotNull);
   expect(await store.latest, release.latestHlc);
 
   final other = openInMemoryDatabase();
